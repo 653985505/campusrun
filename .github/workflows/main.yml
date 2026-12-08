@@ -1,0 +1,28 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project CampusRun.xcodeproj -scheme CampusRun -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/CampusRun.app" Payload/
+          zip -qry CampusRun-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CampusRun-unsigned-ipa
+          path: CampusRun-unsigned.ipa
